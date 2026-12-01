@@ -12,17 +12,31 @@ Fat LTO links the whole engine in one unit and can need ~3.5 GiB of RAM or more.
 
 - Keep `CARGO_BUILD_JOBS=1` (the default here) and close other heavy programs.
 - On WSL, raise the memory limit in `.wslconfig`.
-- For iteration only, build with thin LTO: add `[profile.wasm] lto = "thin"` and
-  `codegen-units = 16` to the port's `workspace.toml` under a profile of your own (for example
-  `[profile.wasm-dev] inherits = "wasm"`), and never ship it: it is larger and slower.
+- For iteration only, build with thin LTO. Define a profile of your own in the port's
+  `workspace.toml` (not `[profile.wasm]` again: that table already comes from `profiles/wasm.toml`)
+  and select it with `WASM_PROFILE`:
+
+  ```toml
+  [profile.wasm-dev]
+  inherits = "wasm"
+  lto = "thin"
+  codegen-units = 16
+  ```
+
+  ```bash
+  WASM_PROFILE=wasm-dev scripts/build-wasm.sh <port>
+  ```
+
+  Never ship it: it is larger and slower.
 
 ## Rendering is much slower than on the desktop
 
 - Check that the build ran with `RUSTFLAGS="-C target-feature=+simd128"`. Vector rasterisers fall
   back to scalar code without it; the difference is several times.
 - Check the hot crates have `opt-level = 3` in the port's `workspace.toml`.
-- Profile with a build that keeps names: a profile inheriting `wasm` with `strip = false`; DevTools
-  then shows Rust function names.
+- Profile with a build that keeps names: `[profile.wasm-prof] inherits = "wasm-dev"` with
+  `strip = false` in the port's `workspace.toml`, built with `WASM_PROFILE=wasm-prof`. DevTools then
+  shows Rust function names. Compare such builds with each other, not with the shipped one.
 - Repaint less: only near pages, only changed regions if the engine can report them.
 
 ## The package is too large
@@ -35,8 +49,24 @@ Fat LTO links the whole engine in one unit and can need ~3.5 GiB of RAM or more.
 
 ## cargo picks different crate versions than upstream
 
-The upstream workspace's `[patch.crates-io]` was not copied into the port's `workspace.toml`, or it
-changed in the new `rev`. Copy it again from the upstream root `Cargo.toml` at that `rev`.
+- The upstream workspace's `[patch.crates-io]` was not copied into the port's `workspace.toml`, or it
+  changed in the new `rev`. Copy it again from the upstream root `Cargo.toml` at that `rev`.
+- The port has no `Cargo.lock` yet, or it was deleted: cargo then resolves the newest compatible
+  versions. The first successful build writes `ports/<port>/Cargo.lock`; keep it. After a `rev`
+  bump, delete it once if cargo cannot satisfy the new requirements, and keep the new one.
+
+## A dependency fails with "the wasm32-unknown-unknown target is not supported" (getrandom)
+
+`getrandom` 0.3 needs a backend chosen at build time on `wasm32-unknown-unknown`. It usually comes in
+through `rand`, `uuid` or `ahash`. Pass the flag through the environment; the script keeps your
+`RUSTFLAGS` and adds its own:
+
+```bash
+RUSTFLAGS='--cfg getrandom_backend="wasm_js"' scripts/build-wasm.sh <port>
+```
+
+and enable the crate's `wasm_js` feature from the binding (`getrandom = { version = "0.3", features =
+["wasm_js"] }`).
 
 ## Text is measured or wrapped differently than in the original application
 

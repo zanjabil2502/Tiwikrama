@@ -32,7 +32,7 @@ core already compiles for `wasm32`, and the port is mostly writing the binding.
 
 ## Quick start
 
-Prerequisites: Rust with the `wasm32-unknown-unknown` target, [wasm-pack](https://rustwasm.github.io/wasm-pack/), Node 20+.
+Prerequisites: Rust with the `wasm32-unknown-unknown` target, [wasm-pack](https://rustwasm.github.io/wasm-pack/) 0.13 or newer (for `--profile`), Node 20+.
 
 ```bash
 rustup target add wasm32-unknown-unknown
@@ -43,7 +43,11 @@ $EDITOR ports/my-engine/smoke.mjs          # adapt the smoke test to the binding
 scripts/build-wasm.sh my-engine            # → dist/my-engine/, sizes printed, smoke test run
 ```
 
-Bumping the engine later: change `rev` in `ports/my-engine/workspace.toml` and build again.
+Bumping the engine later: change `rev` in `ports/my-engine/workspace.toml` and build again. The
+first build writes `ports/my-engine/Cargo.lock`; keep it so the same `rev` builds the same crates.
+
+Environment: `WASM_PROFILE` (default `wasm`), `CARGO_BUILD_JOBS` (default `1`), `RUSTFLAGS` (kept;
+`+simd128` is appended). See the [porting guide](docs/porting-guide.md#6-build).
 
 ## Layout
 

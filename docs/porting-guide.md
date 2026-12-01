@@ -57,7 +57,11 @@ Fill in three things:
    should not be.
 
 Why the profile lives here and not upstream: cargo reads profiles only from the workspace root, and
-the root is ours. Upstream stays untouched.
+the root is ours. Upstream stays untouched. Do not redefine `[profile.wasm]` here (it comes from
+`profiles/wasm.toml`); add profiles of your own instead and pick one with `WASM_PROFILE`.
+
+The first successful build also writes `ports/<name>/Cargo.lock`. Keep it: it pins every crates.io
+version, so the same `rev` always builds the same crates.
 
 ## 3. Write the binding (`binding/src/lib.rs`)
 
@@ -98,6 +102,7 @@ Code that is fine on the desktop can panic in the browser. Typical spots:
 | `std::thread::spawn` | fails | do the work inline, or let the host schedule it |
 | `std::fs`, `std::env::temp_dir` | no filesystem | bytes in, bytes out |
 | system font discovery | nothing found | `add_font` from the host |
+| `getrandom` 0.3 (via `rand`, `uuid`, `ahash`) | compile error | `RUSTFLAGS='--cfg getrandom_backend="wasm_js"'` + feature `wasm_js` |
 
 Find them by running the smoke test: the panic hook prints the location. Fixes belong upstream
 (open a pull request; projects with a web build usually accept them). Until one is merged, override
@@ -124,12 +129,22 @@ scripts/build-wasm.sh <name>
 
 What happens:
 
-1. `.work/<name>/` and `dist/<name>/` are deleted and assembled again: no stale binding, manifest or
-   hashed file survives a rebuild.
-2. `wasm-pack build --target web --profile wasm --no-opt` with
-   `RUSTFLAGS="-C target-feature=+simd128"` and `CARGO_BUILD_JOBS=1` (override from the environment).
-3. `.br`/`.gz` are written and sizes printed.
-4. The smoke test runs.
+1. The port name is checked (a plain folder name; no slashes, no leading dot).
+2. `.work/<name>/` and `dist/<name>/` are deleted and assembled again: no stale binding, manifest or
+   hashed file survives a rebuild. `ports/<name>/Cargo.lock`, if present, is copied in.
+3. `wasm-pack build --target web --profile wasm --no-opt` with `-C target-feature=+simd128` added
+   to your `RUSTFLAGS` and `CARGO_BUILD_JOBS=1`. The resulting lockfile is copied back to the port.
+4. `.br`/`.gz` are written and sizes printed.
+5. The smoke test runs.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `WASM_PROFILE` | `wasm` | cargo profile to build with (define others in the port's `workspace.toml`) |
+| `CARGO_BUILD_JOBS` | `1` | parallel jobs; raise it if you have the RAM |
+| `RUSTFLAGS` | empty | extra compiler flags; `+simd128` is always appended |
+
+A failed build leaves `dist/<name>/` empty: the previous package was deleted at step 2. Copy it
+somewhere first if a host still needs it.
 
 Expect a large engine to take 15–20 minutes and ~3.5 GiB of RAM: fat LTO links everything in one
 unit. See [troubleshooting](troubleshooting.md) if the build is killed.
@@ -139,7 +154,7 @@ gain is small and the pass is slow and memory hungry.
 
 ## 7. Keep it current
 
-- **New upstream version:** change `rev`, build. If it fails, the binding is the only code of yours
+- **New upstream version:** change `rev`, build (the lockfile follows; see step 2). If it fails, the binding is the only code of yours
   that can break; the compiler points at it.
 - **Check the surface:** diff `dist/<name>/*.d.ts` against the previous build before handing the
   package to a host.

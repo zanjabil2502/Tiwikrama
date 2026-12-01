@@ -23,3 +23,9 @@ wasm-bindgen = "0.2"
 opt-level = 3
 # [profile.wasm.package.vello_cpu]
 # opt-level = 3
+
+# 4. Optional: profiles of your own, picked with WASM_PROFILE=<name>. Never redefine [profile.wasm].
+# [profile.wasm-dev]
+# inherits = "wasm"
+# lto = "thin"
+# codegen-units = 16
