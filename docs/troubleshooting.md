@@ -42,3 +42,18 @@ changed in the new `rev`. Copy it again from the upstream root `Cargo.toml` at t
 
 Fonts. The browser has no system fonts: every face the document uses must be added with
 `add_font`, ideally before opening it. Missing faces fall back to another font with other metrics.
+
+## Warnings that are expected
+
+- **`patch ... was not used in the crate graph`**: the copied `[patch.crates-io]` lists crates the
+  upstream UI needs and your binding does not pull in. Harmless; keep the table whole so a later
+  `rev` that does use them resolves the same way upstream does.
+- **`the target_features custom section is missing, likely due to strip = true`** (wasm-bindgen):
+  stripping removes the section wasm-bindgen reads to detect enabled features. The SIMD code is
+  still in the module; with `--no-opt` nothing downstream depends on that detection.
+
+## What a first build looks like
+
+A mid-sized engine (presentation editor: model, text shaping, CPU rasteriser, PDF export, media
+decoders) built with one job and fat LTO: about 19 minutes on a laptop, a 15 MB `.wasm` that
+compresses to about 3.7 MB with brotli. Use those as a sanity check for your own numbers.

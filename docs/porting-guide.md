@@ -131,7 +131,7 @@ What happens:
 3. `.br`/`.gz` are written and sizes printed.
 4. The smoke test runs.
 
-Expect a large engine to take 10–20 minutes and ~3.5 GiB of RAM: fat LTO links everything in one
+Expect a large engine to take 15–20 minutes and ~3.5 GiB of RAM: fat LTO links everything in one
 unit. See [troubleshooting](troubleshooting.md) if the build is killed.
 
 `--no-opt` skips `wasm-opt`. Measure before turning it on: with `opt-level = "s"` and fat LTO the
