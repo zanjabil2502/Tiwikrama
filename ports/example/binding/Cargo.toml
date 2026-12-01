@@ -1,0 +1,16 @@
+[package]
+name = "my-engine-wasm"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+# cdylib: the .wasm for the browser. rlib: lets `cargo test` link the binding natively.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+my-engine = { workspace = true }
+my-engine-render = { workspace = true }
+my-engine-fonts = { workspace = true }
+serde_json = { workspace = true }
+wasm-bindgen = { workspace = true }

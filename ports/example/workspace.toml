@@ -1,0 +1,25 @@
+# A port's half of the generated workspace. scripts/build-wasm.sh writes
+#   [workspace] members = ["binding"]  +  profiles/wasm.toml  +  this file
+# into .work/<port>/Cargo.toml. Everything below is a placeholder: copy this folder to
+# ports/<name>/ and fill it in for your engine.
+
+# 1. The engine crates, pinned. Bumping the engine = changing `rev` here (all three at once).
+[workspace.dependencies]
+my-engine = { git = "https://github.com/OWNER/REPO", rev = "0000000000000000000000000000000000000000" }
+my-engine-render = { git = "https://github.com/OWNER/REPO", rev = "0000000000000000000000000000000000000000" }
+my-engine-fonts = { git = "https://github.com/OWNER/REPO", rev = "0000000000000000000000000000000000000000" }
+serde_json = "1"
+wasm-bindgen = "0.2"
+
+# 2. The upstream workspace's own [patch.crates-io], copied as is. A git dependency does not bring
+#    its workspace's patches along; without them the build resolves different crates (or fails).
+#    Patches for crates your binding never pulls in only print a "patch was not used" warning.
+[patch.crates-io]
+# some-crate = { git = "https://github.com/OWNER/some-crate", rev = "..." }
+
+# 3. Hot crates stay at full speed inside the size-optimised build: the rasteriser, text shaping,
+#    layout. Find them with a profile (DevTools) of the slow interaction, not by guessing.
+[profile.wasm.package.my-engine-render]
+opt-level = 3
+# [profile.wasm.package.vello_cpu]
+# opt-level = 3
