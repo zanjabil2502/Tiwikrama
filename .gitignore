@@ -1,0 +1,7 @@
+# Build output and the assembled workspaces: never committed.
+.work/
+dist/
+target/
+# Real ports stay local; only the generic example is published.
+ports/*
+!ports/example/

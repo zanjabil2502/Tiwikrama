@@ -1,0 +1,9 @@
+
+# The web build: small to download. Hot crates (raster, shaping, layout) get their own
+# `[profile.wasm.package.<crate>] opt-level = 3` in the port's workspace.toml.
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true
