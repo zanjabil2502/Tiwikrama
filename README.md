@@ -76,5 +76,5 @@ A real build is verified by its port's `smoke.mjs`, which `build-wasm.sh` runs a
 
 ## License
 
-Not chosen yet. Ported engines keep their own licenses; their code is fetched at build time and
+[MIT](LICENSE). Ported engines keep their own licenses; their code is fetched at build time and
 never stored here.
